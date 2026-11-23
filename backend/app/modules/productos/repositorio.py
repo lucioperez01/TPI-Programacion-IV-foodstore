@@ -1,0 +1,51 @@
+from sqlmodel import select, col
+from app.core.repositorio_base import RepositorioBase
+from .models import Producto
+
+
+class RepositorioProducto(RepositorioBase[Producto]):
+    """Repositorio específico para operaciones de productos."""
+    
+    def buscar(
+        self,
+        nombre: str | None = None,
+        categoria_id: int | None = None,
+        disponible: bool | None = None,
+        saltar: int = 0,
+        limite: int = 20
+    ) -> tuple[list[Producto], int]:
+        """
+        Buscar productos con filtros y paginación.
+        
+        Args:
+            nombre: Filtro por nombre (búsqueda parcial)
+            categoria_id: Filtro por ID de categoría
+            disponible: Filtro por disponibilidad
+            saltar: Número de registros a saltar (paginación)
+            limite: Número máximo de registros a retornar
+            
+        Returns:
+            Tupla con (lista de productos, total de registros)
+        """
+        # Consulta base: solo productos activos
+        sentencia = select(Producto).where(Producto.activo == True)
+        
+        # Aplicar filtros opcionales
+        if nombre:
+            sentencia = sentencia.where(col(Producto.nombre).contains(nombre))
+        
+        if categoria_id is not None:
+            sentencia = sentencia.where(Producto.categoria_id == categoria_id)
+        
+        if disponible is not None:
+            sentencia = sentencia.where(Producto.disponible == disponible)
+        
+        # Contar total antes de paginar
+        sentencia_count = sentencia.count()
+        total = self.sesion.exec(sentencia_count).one()
+        
+        # Aplicar paginación
+        sentencia = sentencia.offset(saltar).limit(min(limite, 100))
+        productos = self.sesion.exec(sentencia).all()
+        
+        return productos, total
