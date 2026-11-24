@@ -8,6 +8,7 @@ import { MisPedidos } from './features/pedidos/pages/MisPedidos'
 import { AdminPanel } from './features/admin/pages/AdminPanel'
 import { AdminPedidos } from './features/admin/pages/AdminPedidos'
 import { AdminUsuarios } from './features/admin/pages/AdminUsuarios'
+import { Header } from './components/Header'
 
 function App() {
   const { autenticado, cargando, usuario } = useAuth()
@@ -23,6 +24,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <Header />
       <Routes>
         {/* Ruta pública - Catálogo */}
         <Route path="/" element={<Catalogo />} />
@@ -30,11 +32,23 @@ function App() {
         {/* Rutas de autenticación */}
         <Route 
           path="/login" 
-          element={autenticado ? <Navigate to="/" replace /> : <PaginaLogin />} 
+          element={
+            autenticado 
+              ? usuario?.rol === 'admin' 
+                ? <Navigate to="/admin" replace /> 
+                : <Navigate to="/" replace />
+              : <PaginaLogin />
+          } 
         />
         <Route 
           path="/registro" 
-          element={autenticado ? <Navigate to="/" replace /> : <PaginaRegistro />} 
+          element={
+            autenticado 
+              ? usuario?.rol === 'admin' 
+                ? <Navigate to="/admin" replace /> 
+                : <Navigate to="/" replace />
+              : <PaginaRegistro />
+          } 
         />
         
         {/* Rutas protegidas para clientes */}
