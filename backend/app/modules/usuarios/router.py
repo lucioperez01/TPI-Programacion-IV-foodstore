@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from .service import ServicioUsuario
 from .unit_of_work import UnitOfWorkUsuario
 from .schemas import UsuarioLeer, RespuestaPaginadaUsuarios
-from app.core.deps import requerir_roles
+from app.core.deps import requerir_roles, obtener_usuario_activo
+from app.modules.usuarios.models import Usuario
 
 
 router = APIRouter()
@@ -73,13 +74,16 @@ def activar_usuario(
 def desactivar_usuario(
     id: int,
     servicio: ServicioUsuario = Depends(obtener_servicio_usuario),
-    _: None = Depends(requerir_roles(["admin"]))
+    usuario_actual: Usuario = Depends(requerir_roles(["admin"]))
 ):
     """
     Desactivar un usuario (solo admin).
     
     - Requiere: rol admin
     - Retorna: usuario actualizado
-    - Errores: 404 si no existe
+    - Errores: 
+        - 404 si no existe
+        - 400 si intenta desactivarse a sí mismo
+        - 400 si es el último admin activo
     """
-    return servicio.desactivar(id)
+    return servicio.desactivar(id, usuario_actual.id)

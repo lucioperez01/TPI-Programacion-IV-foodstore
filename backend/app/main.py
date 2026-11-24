@@ -14,6 +14,7 @@ from .modules.pedidos.models import Pedido, DetallePedido
 
 # Importar routers
 from .modules.auth.router import router as auth_router
+from .modules.usuarios.router import router as usuarios_router
 from .modules.categorias.router import router as categorias_router
 from .modules.productos.router import router as productos_router
 from .modules.pedidos.router import router as pedidos_router
@@ -69,6 +70,7 @@ app.add_middleware(
 
 # Incluir routers de módulos
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["Autenticación"])
+app.include_router(usuarios_router, prefix="/api/v1/usuarios", tags=["Usuarios"])
 app.include_router(categorias_router, prefix="/api/v1/categorias", tags=["Categorías"])
 app.include_router(productos_router, prefix="/api/v1/productos", tags=["Productos"])
 app.include_router(pedidos_router, prefix="/api/v1/pedidos", tags=["Pedidos"])

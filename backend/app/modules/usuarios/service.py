@@ -118,18 +118,20 @@ class ServicioUsuario:
                 created_at=usuario.created_at
             )
     
-    def desactivar(self, id: int) -> UsuarioLeer:
+    def desactivar(self, id: int, usuario_actual_id: int) -> UsuarioLeer:
         """
         Desactivar un usuario.
         
         Args:
             id: ID del usuario a desactivar
+            usuario_actual_id: ID del usuario que está realizando la acción
         
         Returns:
             Usuario actualizado
         
         Raises:
             HTTPException 404: Si el usuario no existe
+            HTTPException 400: Si intenta desactivarse a sí mismo o al último admin
         """
         with self.uow as uow:
             usuario = uow.usuarios.obtener_por_id(id)
@@ -139,6 +141,22 @@ class ServicioUsuario:
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Usuario no encontrado"
                 )
+            
+            # Validación: no puede desactivarse a sí mismo
+            if usuario.id == usuario_actual_id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="No puedes desactivar tu propia cuenta"
+                )
+            
+            # Validación: si es admin, verificar que no sea el último admin activo
+            if usuario.role == "admin" and not usuario.disabled:
+                admins_activos = uow.usuarios.contar_admins_activos()
+                if admins_activos <= 1:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="No se puede desactivar al último administrador activo"
+                    )
             
             usuario.disabled = True
             uow.usuarios.agregar(usuario)

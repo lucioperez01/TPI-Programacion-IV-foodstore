@@ -48,3 +48,18 @@ class RepositorioUsuario(RepositorioBase[Usuario]):
         usuarios = self.sesion.exec(sentencia).all()
         
         return usuarios, total
+    
+    def contar_admins_activos(self) -> int:
+        """
+        Contar cuántos administradores están activos.
+        
+        Returns:
+            Número de administradores activos
+        """
+        sentencia = (
+            select(func.count())
+            .select_from(Usuario)
+            .where(Usuario.role == "admin")
+            .where(Usuario.disabled == False)
+        )
+        return self.sesion.exec(sentencia).one()
