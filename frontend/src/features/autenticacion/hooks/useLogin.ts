@@ -17,11 +17,11 @@ export function useLogin() {
     onSuccess: async (usuario) => {
       console.log('🔑 Usuario recibido en login:', usuario)
       
-      // Establecer usuario en el store
+      // Establecer usuario en el store (localStorage)
       establecerUsuario(usuario)
       
-      // Establecer usuario directamente en el cache de React Query
-      // (evita que haga petición /me que podría fallar)
+      // Establecer usuario en el cache de React Query
+      // Esto evita que useAuth haga una petición adicional a /auth/me
       await clienteQuery.setQueryData(['perfil'], usuario)
       
       // Redirigir según el rol

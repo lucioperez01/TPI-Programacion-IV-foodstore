@@ -46,16 +46,9 @@ clienteApi.interceptors.response.use(
       message: error.message
     })
     
-    // Si recibe 401, redirigir a login
-    if (error.response?.status === 401) {
-      // Limpiar estado de autenticación
-      localStorage.removeItem('usuario')
-      
-      // Redirigir a login si no está ya ahí
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login'
-      }
-    }
+    // NO limpiar localStorage aquí - solo loguear el error
+    // La limpieza la hace el hook useAuth cuando /auth/me falla
+    
     return Promise.reject(error)
   }
 )
