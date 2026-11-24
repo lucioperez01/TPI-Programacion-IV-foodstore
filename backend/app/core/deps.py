@@ -1,3 +1,4 @@
+import logging
 from fastapi import Depends, HTTPException, status, Cookie
 from fastapi.security import OAuth2PasswordBearer
 from sqlmodel import Session, select
@@ -13,14 +14,14 @@ oauth2_esquema = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token", auto_error=
 
 
 def obtener_usuario_actual(
-    token_acceso: Optional[str] = Cookie(None),
+    access_token: Optional[str] = Cookie(None, alias="access_token"),
     sesion: Session = Depends(fabrica_sesiones)
 ) -> Usuario:
     """
     Obtener el usuario actual desde la cookie de acceso.
     
     Args:
-        token_acceso: Token JWT desde la cookie HttpOnly
+        access_token: Token JWT desde la cookie HttpOnly
         sesion: Sesión de base de datos
     
     Returns:
@@ -29,26 +30,32 @@ def obtener_usuario_actual(
     Raises:
         HTTPException 401: Si no hay token o es inválido
     """
+    logger = logging.getLogger(__name__)
+    logger.info(f"🔍 Cookie 'access_token' recibida: {access_token is not None}")
+    
     credenciales_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Credenciales de autenticación inválidas",
         headers={"WWW-Authenticate": "Bearer"},
     )
     
-    if not token_acceso:
+    if not access_token:
+        logger.warning("❌ No hay cookie de acceso")
         raise credenciales_exception
     
     # Extraer el token del prefijo "Bearer " si existe
-    if token_acceso.startswith("Bearer "):
-        token_acceso = token_acceso[7:]
+    if access_token.startswith("Bearer "):
+        access_token = access_token[7:]
     
     # Decodificar token
-    payload = decodificar_token_acceso(token_acceso)
+    payload = decodificar_token_acceso(access_token)
     if payload is None:
+        logger.error("❌ Token inválido o expirado")
         raise credenciales_exception
     
     username: Optional[str] = payload.get("sub")
     if username is None:
+        logger.error("❌ Token no contiene username")
         raise credenciales_exception
     
     # Buscar usuario en la base de datos
@@ -56,8 +63,10 @@ def obtener_usuario_actual(
     usuario = sesion.exec(sentencia).first()
     
     if usuario is None:
+        logger.error(f"❌ Usuario '{username}' no encontrado en la base de datos")
         raise credenciales_exception
     
+    logger.info(f"✅ Usuario autenticado: {username}")
     return usuario
 
 
