@@ -1,9 +1,16 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { PaginaLogin, PaginaRegistro } from './features/autenticacion'
 import { useAuth } from './features/autenticacion/hooks/useAuth'
+import { Catalogo } from './features/catalogo/pages/Catalogo'
+import { Carrito } from './features/carrito/pages/Carrito'
+import { Checkout } from './features/pedidos/pages/Checkout'
+import { MisPedidos } from './features/pedidos/pages/MisPedidos'
+import { AdminPanel } from './features/admin/pages/AdminPanel'
+import { AdminPedidos } from './features/admin/pages/AdminPedidos'
+import { AdminUsuarios } from './features/admin/pages/AdminUsuarios'
 
 function App() {
-  const { autenticado, cargando } = useAuth()
+  const { autenticado, cargando, usuario } = useAuth()
 
   // Mostrar loader mientras verifica autenticación
   if (cargando) {
@@ -18,7 +25,7 @@ function App() {
     <div className="min-h-screen bg-gray-50">
       <Routes>
         {/* Ruta pública - Catálogo */}
-        <Route path="/" element={<div>Catálogo (próximamente)</div>} />
+        <Route path="/" element={<Catalogo />} />
         
         {/* Rutas de autenticación */}
         <Route 
@@ -33,21 +40,47 @@ function App() {
         {/* Rutas protegidas para clientes */}
         <Route 
           path="/carrito" 
-          element={!autenticado ? <Navigate to="/login" replace /> : <div>Carrito (próximamente)</div>} 
+          element={!autenticado ? <Navigate to="/login" replace /> : <Carrito />} 
         />
         <Route 
           path="/checkout" 
-          element={!autenticado ? <Navigate to="/login" replace /> : <div>Checkout (próximamente)</div>} 
+          element={!autenticado ? <Navigate to="/login" replace /> : <Checkout />} 
         />
         <Route 
           path="/mis-pedidos" 
-          element={!autenticado ? <Navigate to="/login" replace /> : <div>Mis Pedidos (próximamente)</div>} 
+          element={!autenticado ? <Navigate to="/login" replace /> : <MisPedidos />} 
         />
         
         {/* Rutas protegidas para administradores */}
         <Route 
           path="/admin" 
-          element={!autenticado ? <Navigate to="/login" replace /> : <div>Panel Admin (próximamente)</div>} 
+          element={
+            !autenticado 
+              ? <Navigate to="/login" replace /> 
+              : usuario?.rol === 'admin'
+              ? <AdminPanel />
+              : <Navigate to="/" replace />
+          } 
+        />
+        <Route 
+          path="/admin/pedidos" 
+          element={
+            !autenticado 
+              ? <Navigate to="/login" replace /> 
+              : usuario?.rol === 'admin'
+              ? <AdminPedidos />
+              : <Navigate to="/" replace />
+          } 
+        />
+        <Route 
+          path="/admin/usuarios" 
+          element={
+            !autenticado 
+              ? <Navigate to="/login" replace /> 
+              : usuario?.rol === 'admin'
+              ? <AdminUsuarios />
+              : <Navigate to="/" replace />
+          } 
         />
         
         {/* Ruta no encontrada */}
