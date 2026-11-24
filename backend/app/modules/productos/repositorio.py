@@ -1,4 +1,4 @@
-from sqlmodel import select, col
+from sqlmodel import select, col, func
 from app.core.repositorio_base import RepositorioBase
 from .models import Producto
 
@@ -41,7 +41,13 @@ class RepositorioProducto(RepositorioBase[Producto]):
             sentencia = sentencia.where(Producto.disponible == disponible)
         
         # Contar total antes de paginar
-        sentencia_count = sentencia.count()
+        sentencia_count = select(func.count()).select_from(Producto).where(Producto.activo == True)
+        if nombre:
+            sentencia_count = sentencia_count.where(col(Producto.nombre).contains(nombre))
+        if categoria_id is not None:
+            sentencia_count = sentencia_count.where(Producto.categoria_id == categoria_id)
+        if disponible is not None:
+            sentencia_count = sentencia_count.where(Producto.disponible == disponible)
         total = self.sesion.exec(sentencia_count).one()
         
         # Aplicar paginación

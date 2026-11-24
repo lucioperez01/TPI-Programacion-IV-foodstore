@@ -67,9 +67,9 @@ def login(
         value=f"Bearer {token}",
         httponly=True,
         max_age=30 * 60,  # 30 minutos
-        samesite="none",  # Permite cookies cross-origin
+        samesite="lax",   # Funciona mejor en desarrollo local
         secure=False,     # False para desarrollo local (HTTP)
-        domain="localhost"
+        # No especificar domain para que el navegador lo maneje
     )
     logger.info("Cookie establecida en la respuesta")
     
