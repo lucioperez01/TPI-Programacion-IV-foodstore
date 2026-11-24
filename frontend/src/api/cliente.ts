@@ -30,24 +30,16 @@ clienteApi.interceptors.request.use(
 
 // Interceptor para manejar errores de autenticación
 clienteApi.interceptors.response.use(
-  (respuesta) => {
-    console.log('✅ Respuesta recibida:', {
-      url: respuesta.config.url,
-      status: respuesta.status,
-      data: respuesta.data
-    })
-    return respuesta
-  },
+  (respuesta) => respuesta,
   (error) => {
-    console.error('❌ Error en respuesta:', {
-      url: error.config?.url,
-      status: error.response?.status,
-      data: error.response?.data,
-      message: error.message
-    })
-    
-    // NO limpiar localStorage aquí - solo loguear el error
-    // La limpieza la hace el hook useAuth cuando /auth/me falla
+    // Si recibimos 401, la sesión expiró o es inválida
+    if (error.response?.status === 401) {
+      // Limpiar el store de autenticación
+      localStorage.removeItem('auth-storage')
+      
+      // NO redirigir automáticamente aquí
+      // Deja que useAuth detecte que no hay usuario y maneje la navegación
+    }
     
     return Promise.reject(error)
   }
