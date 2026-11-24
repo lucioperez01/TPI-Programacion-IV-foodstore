@@ -14,7 +14,7 @@ oauth2_esquema = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token", auto_error=
 
 def obtener_usuario_actual(
     token_acceso: Optional[str] = Cookie(None),
-    sesion: Session = Depends(lambda: fabrica_sesiones())
+    sesion: Session = Depends(fabrica_sesiones)
 ) -> Usuario:
     """
     Obtener el usuario actual desde la cookie de acceso.
@@ -37,6 +37,10 @@ def obtener_usuario_actual(
     
     if not token_acceso:
         raise credenciales_exception
+    
+    # Extraer el token del prefijo "Bearer " si existe
+    if token_acceso.startswith("Bearer "):
+        token_acceso = token_acceso[7:]
     
     # Decodificar token
     payload = decodificar_token_acceso(token_acceso)

@@ -1,6 +1,9 @@
 from sqlmodel import SQLModel, Field, Relationship
-from typing import Optional
-from datetime import datetime
+from typing import Optional, TYPE_CHECKING
+from datetime import datetime, timezone
+
+if TYPE_CHECKING:
+    from app.modules.pedidos.models import Pedido
 
 
 class Usuario(SQLModel, table=True):
@@ -14,7 +17,7 @@ class Usuario(SQLModel, table=True):
     hashed_password: str
     role: str = Field(default="user", max_length=20)  # "user" o "admin"
     disabled: bool = Field(default=False)  # Baja lógica
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     
     # Relaciones
     pedidos: list["Pedido"] = Relationship(back_populates="usuario")

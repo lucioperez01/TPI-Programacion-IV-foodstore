@@ -32,6 +32,12 @@ class TokenMensaje(SQLModel):
     mensaje: str
 
 
+class LoginRespuesta(SQLModel):
+    """Schema para respuesta completa de login."""
+    mensaje: str
+    usuario: UsuarioPublico
+
+
 class UsuarioActualizar(SQLModel):
     """Schema para actualizar datos de usuario."""
     full_name: Optional[str] = Field(None, max_length=100)

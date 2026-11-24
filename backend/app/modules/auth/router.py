@@ -1,17 +1,24 @@
+import logging
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Cookie
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlmodel import Session
 from .service import ServicioAuth
-from .schemas import UsuarioRegistro, UsuarioPublico, TokenMensaje
+from .schemas import UsuarioRegistro, UsuarioPublico, TokenMensaje, LoginRespuesta
 from app.core.database import fabrica_sesiones
 from app.core.deps import obtener_usuario_activo
 from app.modules.usuarios.models import Usuario
+
+logger = logging.getLogger(__name__)
 
 
 router = APIRouter()
 
 
-def obtener_servicio_auth(sesion: Session = Depends(lambda: fabrica_sesiones())) -> ServicioAuth:
+def obtener_servicio_auth(
+    sesion: Annotated[Session, Depends(fabrica_sesiones)]
+) -> ServicioAuth:
     """Dependency para obtener el servicio de autenticación."""
     return ServicioAuth(sesion)
 
@@ -19,7 +26,7 @@ def obtener_servicio_auth(sesion: Session = Depends(lambda: fabrica_sesiones()))
 @router.post("/registro", response_model=UsuarioPublico, status_code=status.HTTP_201_CREATED)
 def registrar_usuario(
     datos: UsuarioRegistro,
-    servicio: ServicioAuth = Depends(obtener_servicio_auth)
+    servicio: Annotated[ServicioAuth, Depends(obtener_servicio_auth)]
 ):
     """
     Registrar un nuevo usuario con rol 'user'.
@@ -31,20 +38,28 @@ def registrar_usuario(
     return servicio.registrar(datos)
 
 
-@router.post("/token", response_model=TokenMensaje)
+@router.post("/token", response_model=LoginRespuesta)
 def login(
     response: Response,
-    form_data: OAuth2PasswordRequestForm = Depends(),
-    servicio: ServicioAuth = Depends(obtener_servicio_auth)
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+    servicio: Annotated[ServicioAuth, Depends(obtener_servicio_auth)]
 ):
     """
     Autenticar usuario y establecer cookie JWT.
     
     - Requiere: username, password (formulario OAuth2)
     - Establece: cookie HttpOnly access_token
+    - Retorna: datos del usuario autenticado
     - Errores: 401 credenciales inválidas, 400 cuenta desactivada
     """
-    token = servicio.login(form_data.username, form_data.password)
+    logger.info(f"POST /token - Recibida petición de login para usuario: {form_data.username}")
+    
+    try:
+        token = servicio.login(form_data.username, form_data.password)
+        logger.info(f"Token generado exitosamente para usuario: {form_data.username}")
+    except HTTPException as e:
+        logger.error(f"Error en login: {e.detail}")
+        raise
     
     # Establecer cookie HttpOnly
     response.set_cookie(
@@ -53,10 +68,18 @@ def login(
         httponly=True,
         max_age=30 * 60,  # 30 minutos
         samesite="lax",
-        secure=False  # Cambiar a True en producción con HTTPS
+        secure=False 
     )
+    logger.info("Cookie establecida en la respuesta")
     
-    return {"mensaje": "Login exitoso"}
+    # Obtener datos del usuario para devolver en la respuesta
+    usuario_publico = servicio.obtener_usuario_por_username(form_data.username)
+    logger.info(f"Respuesta de login exitosa para usuario: {usuario_publico.username}")
+    
+    return LoginRespuesta(
+        mensaje="Login exitoso",
+        usuario=usuario_publico
+    )
 
 
 @router.post("/logout", response_model=TokenMensaje)
@@ -72,7 +95,7 @@ def logout(response: Response):
 
 @router.get("/me", response_model=UsuarioPublico)
 def obtener_perfil(
-    usuario_actual: Usuario = Depends(obtener_usuario_activo)
+    usuario_actual: Annotated[Usuario, Depends(obtener_usuario_activo)]
 ):
     """
     Obtener datos del usuario autenticado.

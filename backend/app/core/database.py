@@ -3,7 +3,10 @@ from .config import configuracion
 
 motor = create_engine(configuracion.DATABASE_URL, echo=False)
 
-fabrica_sesiones = Session
+
+def fabrica_sesiones() -> Session:
+    """Crea y devuelve una nueva sesión de base de datos."""
+    return Session(motor)
 
 
 def crear_tablas() -> None:

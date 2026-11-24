@@ -1,8 +1,23 @@
-from sqlmodel import Session, select
+import logging
 from fastapi import HTTPException, status
-from .schemas import UsuarioRegistro, UsuarioPublico
+from sqlmodel import Session, select
+
+from app.core.seguridad import crear_token_acceso, hash_contrasena, verificar_contrasena
 from app.modules.usuarios.models import Usuario
-from app.core.seguridad import hash_contrasena, verificar_contrasena, crear_token_acceso
+
+from .schemas import UsuarioPublico, UsuarioRegistro
+
+# Configurar logging
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.DEBUG)
+
+# Crear handler para consola
+if not logger.handlers:
+    handler = logging.StreamHandler()
+    handler.setLevel(logging.DEBUG)
+    formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+    handler.setFormatter(formatter)
+    logger.addHandler(handler)
 
 
 class ServicioAuth:
@@ -82,16 +97,39 @@ class ServicioAuth:
             HTTPException 401: Si las credenciales son inválidas
             HTTPException 400: Si la cuenta está desactivada
         """
+        logger.info(f"Intento de login para usuario: {username}")
+        
         # Buscar usuario por username
         sentencia = select(Usuario).where(Usuario.username == username)
-        usuario = self.sesion.exec(sentencia).first()
+        logger.debug(f"Ejecutando consulta SQL: {sentencia}")
         
-        if not usuario or not verificar_contrasena(password, usuario.hashed_password):
+        try:
+            usuario = self.sesion.exec(sentencia).first()
+            logger.info(f"Usuario encontrado: {usuario is not None}")
+            
+            if usuario:
+                logger.debug(f"Usuario ID: {usuario.id}, Username: {usuario.username}, Disabled: {usuario.disabled}")
+        except Exception as e:
+            logger.error(f"Error al ejecutar consulta SQL: {e}")
+            raise
+        
+        if not usuario:
+            logger.warning(f"Usuario '{username}' no encontrado en la base de datos")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Credenciales inválidas",
                 headers={"WWW-Authenticate": "Bearer"}
             )
+        
+        if not verificar_contrasena(password, usuario.hashed_password):
+            logger.warning(f"Contraseña incorrecta para usuario: {username}")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Credenciales inválidas",
+                headers={"WWW-Authenticate": "Bearer"}
+            )
+        
+        logger.info(f"Contraseña verificada correctamente para usuario: {username}")
         
         # Verificar si la cuenta está desactivada
         if usuario.disabled:
@@ -101,7 +139,7 @@ class ServicioAuth:
             )
         
         # Generar token JWT
-        token_acceso = crear_token_acceso(data={"sub": usuario.username})
+        token_acceso = crear_token_acceso(datos={"sub": usuario.username})
         
         return token_acceso
     
@@ -115,6 +153,37 @@ class ServicioAuth:
         Returns:
             Datos públicos del usuario
         """
+        return UsuarioPublico(
+            id=usuario.id,
+            username=usuario.username,
+            email=usuario.email,
+            full_name=usuario.full_name,
+            role=usuario.role,
+            disabled=usuario.disabled
+        )
+    
+    def obtener_usuario_por_username(self, username: str) -> UsuarioPublico:
+        """
+        Obtener datos públicos de un usuario por su username.
+        
+        Args:
+            username: Nombre de usuario
+        
+        Returns:
+            Datos públicos del usuario
+        
+        Raises:
+            HTTPException 404: Si el usuario no existe
+        """
+        sentencia = select(Usuario).where(Usuario.username == username)
+        usuario = self.sesion.exec(sentencia).first()
+        
+        if not usuario:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Usuario no encontrado"
+            )
+        
         return UsuarioPublico(
             id=usuario.id,
             username=usuario.username,
