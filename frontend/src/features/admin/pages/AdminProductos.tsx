@@ -9,7 +9,6 @@ export function AdminProductos() {
   const [busqueda, setBusqueda] = useState('')
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
   const [productoEditando, setProductoEditando] = useState<Producto | null>(null)
-  const [productoStockEditando, setProductoStockEditando] = useState<Producto | null>(null)
 
   const { data: productosData, isLoading } = useQuery({
     queryKey: ['admin-productos', busqueda],
@@ -42,15 +41,6 @@ export function AdminProductos() {
     },
   })
 
-  const actualizarStockMutation = useMutation({
-    mutationFn: ({ id, stock, disponible }: { id: number; stock: number; disponible?: boolean }) =>
-      apiProductos.actualizarStock(id, stock, disponible),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-productos'] })
-      setProductoStockEditando(null)
-    },
-  })
-
   const eliminarMutation = useMutation({
     mutationFn: (id: number) => apiProductos.eliminarProducto(id),
     onSuccess: () => {
@@ -65,10 +55,6 @@ export function AdminProductos() {
     setMostrarFormulario(true)
   }
 
-  const handleCambiarStock = (producto: Producto) => {
-    setProductoStockEditando(producto)
-  }
-
   const handleEliminar = (id: number) => {
     if (confirm('¿Estás seguro de que deseas eliminar este producto?')) {
       eliminarMutation.mutate(id)
@@ -80,16 +66,6 @@ export function AdminProductos() {
       actualizarMutation.mutate({ id: productoEditando.id, datos })
     } else {
       crearMutation.mutate(datos)
-    }
-  }
-
-  const handleGuardarStock = (stock: number, disponible: boolean) => {
-    if (productoStockEditando) {
-      actualizarStockMutation.mutate({
-        id: productoStockEditando.id,
-        stock,
-        disponible,
-      })
     }
   }
 
@@ -135,15 +111,6 @@ export function AdminProductos() {
             setProductoEditando(null)
           }}
           isLoading={crearMutation.isPending || actualizarMutation.isPending}
-        />
-      )}
-
-      {productoStockEditando && (
-        <ModalStock
-          producto={productoStockEditando}
-          onGuardar={handleGuardarStock}
-          onCancelar={() => setProductoStockEditando(null)}
-          isLoading={actualizarStockMutation.isPending}
         />
       )}
 
@@ -198,12 +165,6 @@ export function AdminProductos() {
                 </div>
 
                 <div className="flex gap-2">
-                  <button
-                    onClick={() => handleCambiarStock(producto)}
-                    className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
-                  >
-                    Cambiar Stock
-                  </button>
                   <button
                     onClick={() => handleEditar(producto)}
                     className="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700"
@@ -359,74 +320,5 @@ function FormularioProducto({ producto, categorias, onGuardar, onCancelar, isLoa
         </button>
       </div>
     </form>
-  )
-}
-
-interface ModalStockProps {
-  producto: Producto
-  onGuardar: (stock: number, disponible: boolean) => void
-  onCancelar: () => void
-  isLoading: boolean
-}
-
-function ModalStock({ producto, onGuardar, onCancelar, isLoading }: ModalStockProps) {
-  const [stock, setStock] = useState(producto.stock)
-  const [disponible, setDisponible] = useState(producto.disponible)
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    onGuardar(stock, disponible)
-  }
-
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-        <h2 className="text-xl font-bold mb-4">Cambiar Stock</h2>
-        <p className="text-sm text-gray-600 mb-4">Producto: {producto.nombre}</p>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Stock *</label>
-            <input
-              type="number"
-              min="0"
-              value={stock}
-              onChange={(e) => setStock(Number(e.target.value))}
-              required
-              className="w-full px-4 py-2 border rounded-lg"
-            />
-          </div>
-
-          <div>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={disponible}
-                onChange={(e) => setDisponible(e.target.checked)}
-                className="w-4 h-4"
-              />
-              <span className="text-sm font-medium text-gray-700">Disponible para venta</span>
-            </label>
-          </div>
-
-          <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
-            >
-              {isLoading ? 'Guardando...' : 'Guardar'}
-            </button>
-            <button
-              type="button"
-              onClick={onCancelar}
-              className="bg-gray-300 text-gray-700 px-6 py-2 rounded-lg hover:bg-gray-400"
-            >
-              Cancelar
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
   )
 }
