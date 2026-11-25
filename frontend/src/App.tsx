@@ -9,6 +9,7 @@ import { AdminPanel } from './features/admin/pages/AdminPanel'
 import { AdminPedidos } from './features/admin/pages/AdminPedidos'
 import { AdminUsuarios } from './features/admin/pages/AdminUsuarios'
 import { AdminProductos } from './features/admin/pages/AdminProductos'
+import { AdminCategorias } from './features/admin/pages/AdminCategorias'
 import { Header } from './components/Header'
 
 function App() {
@@ -104,6 +105,16 @@ function App() {
               ? <Navigate to="/login" replace /> 
               : usuario?.rol === 'admin'
               ? <AdminProductos />
+              : <Navigate to="/" replace />
+          } 
+        />
+        <Route 
+          path="/admin/categorias" 
+          element={
+            !autenticado 
+              ? <Navigate to="/login" replace /> 
+              : usuario?.rol === 'admin'
+              ? <AdminCategorias />
               : <Navigate to="/" replace />
           } 
         />

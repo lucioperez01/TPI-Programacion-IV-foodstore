@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from fastapi import HTTPException, status
 from .unit_of_work import UnitOfWorkPedido
 from .schemas import (
@@ -56,8 +56,8 @@ class ServicioPedido:
                 direccion_entrega=datos.direccion_entrega,
                 notas=datos.notas,
                 total=0.0,
-                created_at=datetime.utcnow(),
-                updated_at=datetime.utcnow()
+                created_at=datetime.now(timezone.utc),
+                updated_at=datetime.now(timezone.utc)
             )
             uow.pedidos.agregar(nuevo_pedido)
             
@@ -389,7 +389,7 @@ class ServicioPedido:
             
             # Actualizar estado
             pedido.estado = datos.estado
-            pedido.updated_at = datetime.utcnow()
+            pedido.updated_at = datetime.now(timezone.utc)
             uow.pedidos.agregar(pedido)
             
             # Convertir a schema de respuesta

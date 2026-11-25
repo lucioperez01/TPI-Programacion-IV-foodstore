@@ -33,19 +33,25 @@ export function Checkout() {
         return
       }
 
+      const datosPedido = {
+        direccion_entrega: value.direccion_entrega,
+        forma_pago: value.forma_pago,
+        notas: value.notas || undefined,
+        items: items.map((item) => ({
+          producto_id: item.producto.id,
+          cantidad: item.cantidad,
+        })),
+      }
+
+      console.log('📦 Enviando pedido:', datosPedido)
+
       try {
         setError(null)
-        await mutation.mutateAsync({
-          direccion_entrega: value.direccion_entrega,
-          forma_pago: value.forma_pago,
-          notas: value.notas || undefined,
-          items: items.map((item) => ({
-            producto_id: item.producto.id,
-            cantidad: item.cantidad,
-          })),
-        })
-      } catch (err) {
-        console.error('Error en checkout:', err)
+        await mutation.mutateAsync(datosPedido)
+      } catch (err: any) {
+        console.error('❌ Error en checkout:', err)
+        console.error('❌ Detalles del error:', err.response?.data)
+        console.error('❌ Status:', err.response?.status)
       }
     },
   })

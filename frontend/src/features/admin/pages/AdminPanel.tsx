@@ -81,7 +81,17 @@ export function AdminPanel() {
       </div>
 
       {/* Accesos rápidos */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <a
+          href="/admin/categorias"
+          className="border rounded-lg p-6 hover:shadow-lg transition"
+        >
+          <h3 className="font-bold text-lg mb-2">Gestionar Categorías</h3>
+          <p className="text-sm text-gray-600">
+            Agregar, editar y eliminar categorías
+          </p>
+        </a>
+
         <a
           href="/admin/productos"
           className="border rounded-lg p-6 hover:shadow-lg transition"
