@@ -2,11 +2,7 @@ import { useAuthStore } from '@/stores/autenticacion.store'
 import { apiAuth } from '@/api/auth.api'
 
 export function useAuth() {
-  const { usuario, establecerUsuario, cerrarSesion } = useAuthStore()
-
-  // NO hacer petición automática a /auth/me
-  // Confiar en el store de Zustand (persistido en localStorage)
-  // Solo se verificará cuando haya un error 401 en alguna petición
+  const { usuario, cargando, cerrarSesion } = useAuthStore()
 
   const cerrarSesionHandler = async () => {
     try {
@@ -22,7 +18,7 @@ export function useAuth() {
   return {
     usuario: usuario || null,
     autenticado: !!usuario,
-    cargando: false, // No hay loading porque no verificamos automáticamente
+    cargando,
     cerrarSesion: cerrarSesionHandler,
   }
 }

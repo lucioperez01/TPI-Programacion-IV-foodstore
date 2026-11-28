@@ -424,17 +424,18 @@ class ServicioPedido:
         Obtener resumen de pedidos (solo admin).
         
         Returns:
-            Resumen con conteo por estado y total de ventas
+            Resumen con conteo por estado, ingresos y pedidos de hoy
         """
         with self.uow as uow:
             conteo_por_estado = uow.pedidos.contar_por_estado()
-            total_ventas = uow.pedidos.sumar_total_por_estado("ENTREGADO")
+            ingresos_entregados = uow.pedidos.sumar_total_por_estado("ENTREGADO")
+            pedidos_hoy = uow.pedidos.contar_pedidos_hoy()
             
             return ResumenPedidos(
-                total_pedidos=sum(conteo_por_estado.values()),
-                pedidos_pendientes=conteo_por_estado.get("PENDIENTE", 0),
-                pedidos_en_preparacion=conteo_por_estado.get("EN_PREPARACION", 0),
-                pedidos_entregados=conteo_por_estado.get("ENTREGADO", 0),
-                pedidos_cancelados=conteo_por_estado.get("CANCELADO", 0),
-                total_ventas=total_ventas
+                pedidos_hoy=pedidos_hoy,
+                pendientes=conteo_por_estado.get("PENDIENTE", 0),
+                en_preparacion=conteo_por_estado.get("EN_PREPARACION", 0),
+                entregados=conteo_por_estado.get("ENTREGADO", 0),
+                cancelados=conteo_por_estado.get("CANCELADO", 0),
+                ingresos_entregados=ingresos_entregados
             )

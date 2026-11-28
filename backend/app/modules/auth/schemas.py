@@ -7,7 +7,7 @@ class UsuarioRegistro(SQLModel):
     """Schema para registro de nuevo usuario."""
     username: str = Field(min_length=3, max_length=50)
     email: EmailStr = Field(max_length=100)
-    password: str = Field(min_length=6, max_length=100)
+    password: str = Field(min_length=8, max_length=100)
     full_name: str = Field(min_length=1, max_length=100)
 
 
@@ -35,7 +35,6 @@ class TokenMensaje(SQLModel):
 class LoginRespuesta(SQLModel):
     """Schema para respuesta completa de login."""
     mensaje: str
-    usuario: UsuarioPublico
 
 
 class UsuarioActualizar(SQLModel):

@@ -4,6 +4,31 @@ from .schemas import ProductoCrear, ProductoActualizar, ProductoStockActualizar,
 from .models import Producto
 
 
+def _producto_a_leer(producto: Producto) -> ProductoLeer:
+    """Convertir un modelo Producto a schema ProductoLeer incluyendo categoría."""
+    categoria_data = None
+    if producto.categoria:
+        from app.modules.categorias.schemas import CategoriaLeer
+        categoria_data = CategoriaLeer(
+            id=producto.categoria.id,
+            nombre=producto.categoria.nombre,
+            descripcion=producto.categoria.descripcion,
+            activo=producto.categoria.activo
+        )
+    return ProductoLeer(
+        id=producto.id,
+        categoria_id=producto.categoria_id,
+        categoria=categoria_data,
+        nombre=producto.nombre,
+        descripcion=producto.descripcion,
+        precio_base=producto.precio_base,
+        imagen_url=producto.imagen_url,
+        stock=producto.stock,
+        disponible=producto.disponible,
+        activo=producto.activo
+    )
+
+
 class ServicioProducto:
     """Servicio para gestión de productos."""
     
@@ -51,17 +76,7 @@ class ServicioProducto:
             
             uow.productos.agregar(nuevo_producto)
             
-            return ProductoLeer(
-                id=nuevo_producto.id,
-                categoria_id=nuevo_producto.categoria_id,
-                nombre=nuevo_producto.nombre,
-                descripcion=nuevo_producto.descripcion,
-                precio_base=nuevo_producto.precio_base,
-                imagen_url=nuevo_producto.imagen_url,
-                stock=nuevo_producto.stock,
-                disponible=nuevo_producto.disponible,
-                activo=nuevo_producto.activo
-            )
+            return _producto_a_leer(nuevo_producto)
     
     def obtener(self, id: int) -> ProductoLeer:
         """
@@ -85,21 +100,11 @@ class ServicioProducto:
                     detail="Producto no encontrado"
                 )
             
-            return ProductoLeer(
-                id=producto.id,
-                categoria_id=producto.categoria_id,
-                nombre=producto.nombre,
-                descripcion=producto.descripcion,
-                precio_base=producto.precio_base,
-                imagen_url=producto.imagen_url,
-                stock=producto.stock,
-                disponible=producto.disponible,
-                activo=producto.activo
-            )
+            return _producto_a_leer(producto)
     
     def buscar(
         self,
-        nombre: str | None = None,
+        search: str | None = None,
         categoria_id: int | None = None,
         disponible: bool | None = None,
         saltar: int = 0,
@@ -109,7 +114,7 @@ class ServicioProducto:
         Buscar productos con filtros y paginación.
         
         Args:
-            nombre: Filtro por nombre (búsqueda parcial)
+            search: Filtro por nombre (búsqueda parcial)
             categoria_id: Filtro por ID de categoría
             disponible: Filtro por disponibilidad
             saltar: Número de registros a saltar
@@ -120,7 +125,7 @@ class ServicioProducto:
         """
         with self.uow as uow:
             productos, total = uow.productos.buscar(
-                nombre=nombre,
+                search=search,
                 categoria_id=categoria_id,
                 disponible=disponible,
                 saltar=saltar,
@@ -128,17 +133,7 @@ class ServicioProducto:
             )
             
             items = [
-                ProductoLeer(
-                    id=p.id,
-                    categoria_id=p.categoria_id,
-                    nombre=p.nombre,
-                    descripcion=p.descripcion,
-                    precio_base=p.precio_base,
-                    imagen_url=p.imagen_url,
-                    stock=p.stock,
-                    disponible=p.disponible,
-                    activo=p.activo
-                )
+                _producto_a_leer(p)
                 for p in productos
             ]
             
@@ -199,17 +194,7 @@ class ServicioProducto:
             
             uow.productos.agregar(producto)
             
-            return ProductoLeer(
-                id=producto.id,
-                categoria_id=producto.categoria_id,
-                nombre=producto.nombre,
-                descripcion=producto.descripcion,
-                precio_base=producto.precio_base,
-                imagen_url=producto.imagen_url,
-                stock=producto.stock,
-                disponible=producto.disponible,
-                activo=producto.activo
-            )
+            return _producto_a_leer(producto)
     
     def actualizar_stock(self, id: int, datos: ProductoStockActualizar) -> ProductoLeer:
         """
@@ -240,17 +225,7 @@ class ServicioProducto:
             
             uow.productos.agregar(producto)
             
-            return ProductoLeer(
-                id=producto.id,
-                categoria_id=producto.categoria_id,
-                nombre=producto.nombre,
-                descripcion=producto.descripcion,
-                precio_base=producto.precio_base,
-                imagen_url=producto.imagen_url,
-                stock=producto.stock,
-                disponible=producto.disponible,
-                activo=producto.activo
-            )
+            return _producto_a_leer(producto)
     
     def eliminar(self, id: int) -> None:
         """

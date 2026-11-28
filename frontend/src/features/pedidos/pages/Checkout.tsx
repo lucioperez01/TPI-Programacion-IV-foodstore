@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { apiPedidos } from '@/api/pedidos.api'
 import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
+import type { AxiosError } from 'axios'
 
 export function Checkout() {
   const { items, obtenerTotal, vaciarCarrito } = useCarritoStore()
@@ -16,7 +17,7 @@ export function Checkout() {
       vaciarCarrito()
       navegar('/mis-pedidos')
     },
-    onError: (err: any) => {
+    onError: (err: AxiosError<{ detail: string }>) => {
       setError(err.response?.data?.detail || 'Error al crear el pedido')
     },
   })
@@ -24,7 +25,7 @@ export function Checkout() {
   const form = useForm({
     defaultValues: {
       direccion_entrega: '',
-      forma_pago: 'EFECTIVO' as const,
+      forma_pago: 'EFECTIVO' as 'EFECTIVO' | 'TRANSFERENCIA',
       notas: '',
     },
     onSubmit: async ({ value }) => {
@@ -48,10 +49,11 @@ export function Checkout() {
       try {
         setError(null)
         await mutation.mutateAsync(datosPedido)
-      } catch (err: any) {
-        console.error('❌ Error en checkout:', err)
-        console.error('❌ Detalles del error:', err.response?.data)
-        console.error('❌ Status:', err.response?.status)
+      } catch (err: unknown) {
+        const error = err as AxiosError<{ detail: string }>
+        console.error('❌ Error en checkout:', error)
+        console.error('❌ Detalles del error:', error.response?.data)
+        console.error('❌ Status:', error.response?.status)
       }
     },
   })

@@ -2,6 +2,8 @@
 
 Aplicación web completa para gestión de pedidos de comida, construida con FastAPI (backend) y React + TypeScript (frontend).
 
+**Link al video en youtube:** https://www.youtube.com/watch?v=_h_GVxg2uwo
+
 ## 📋 Características
 
 ### Backend
@@ -64,11 +66,11 @@ cp .env.example .env
 python -m app.db.seed
 
 # Iniciar servidor
-uvicorn app.main:app --reload --port 9000
+uvicorn app.main:app --reload
 ```
 
-El backend estará disponible en: http://localhost:9000
-Documentación API: http://localhost:9000/docs
+El backend estará disponible en: http://localhost:8000
+Documentación API: http://localhost:8000/docs
 
 ### 3. Frontend
 
@@ -81,7 +83,7 @@ npm install
 
 # Configurar variables de entorno
 cp .env.example .env
-# El .env debe apuntar al backend: VITE_API_URL=http://localhost:9000/api/v1
+# El .env debe apuntar al backend: VITE_API_URL=http://localhost:8000/api/v1
 
 # Iniciar servidor de desarrollo
 npm run dev
@@ -95,7 +97,7 @@ Después de ejecutar el seed, puedes usar:
 
 **Administrador:**
 - Usuario: `admin`
-- Contraseña: `admin123`
+- Contraseña: `Admin1234!`
 
 **Cliente:**
 - Usuario: `cliente`
@@ -139,7 +141,7 @@ FRONTEND_ORIGIN=http://localhost:5173
 
 ### Frontend (.env)
 ```
-VITE_API_URL=http://localhost:9000/api/v1
+VITE_API_URL=http://localhost:8000/api/v1
 ```
 
 ## 📝 Scripts Disponibles
@@ -152,16 +154,6 @@ VITE_API_URL=http://localhost:9000/api/v1
 - `npm run dev` - Servidor de desarrollo
 - `npm run build` - Build para producción
 - `npm run preview` - Preview del build
-
-## 🎯 Próximos Pasos
-
-- [ ] Completar página de catálogo con búsqueda y filtros
-- [ ] Implementar carrito de compras
-- [ ] Implementar checkout y creación de pedidos
-- [ ] Implementar página "Mis Pedidos"
-- [ ] Implementar panel de administración completo
-- [ ] Agregar gestión de usuarios (admin)
-- [ ] Agregar gestión de categorías y productos (admin)
 
 ## 📚 Tecnologías
 

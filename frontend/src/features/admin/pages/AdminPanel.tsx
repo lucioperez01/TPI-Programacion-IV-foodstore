@@ -26,8 +26,8 @@ export function AdminPanel() {
 
   const tarjetas = [
     {
-      titulo: 'Total de Pedidos',
-      valor: resumen?.total_pedidos || 0,
+      titulo: 'Pedidos Hoy',
+      valor: resumen?.pedidos_hoy || 0,
       color: 'bg-blue-500',
       link: '/admin/pedidos',
     },
@@ -73,9 +73,9 @@ export function AdminPanel() {
 
       {/* Ventas totales */}
       <div className="border rounded-lg p-6 mb-8">
-        <h2 className="text-xl font-bold mb-4">Ventas Totales</h2>
+        <h2 className="text-xl font-bold mb-4">Ingresos de Pedidos Entregados</h2>
         <p className="text-3xl font-bold text-green-600">
-          ${(resumen?.total_ventas || 0).toFixed(2)}
+          ${(resumen?.ingresos_entregados || 0).toFixed(2)}
         </p>
         <p className="text-sm text-gray-600 mt-2">De pedidos entregados</p>
       </div>

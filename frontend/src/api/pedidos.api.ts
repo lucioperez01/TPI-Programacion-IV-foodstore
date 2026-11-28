@@ -43,7 +43,7 @@ export const apiPedidos = {
   },
 
   cancelarPedido: async (id: number): Promise<Pedido> => {
-    const respuesta = await clienteApi.patch<Pedido>(`/pedidos/${id}/estado`, { estado: 'CANCELADO' })
+    const respuesta = await clienteApi.patch<Pedido>(`/pedidos/${id}/cancelar`)
     return respuesta.data
   },
 

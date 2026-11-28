@@ -3,7 +3,7 @@ import type { Producto, DatosCrearProducto, DatosActualizarProducto, RespuestaPa
 
 export const apiProductos = {
   obtenerProductos: async (params?: {
-    nombre?: string
+    search?: string
     categoria_id?: number
     disponible?: boolean
     skip?: number

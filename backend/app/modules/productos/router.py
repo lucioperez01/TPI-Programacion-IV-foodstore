@@ -36,7 +36,7 @@ def crear_producto(
 
 @router.get("/", response_model=RespuestaPaginada)
 def buscar_productos(
-    nombre: str | None = Query(None, description="Filtro por nombre (búsqueda parcial)"),
+    search: str | None = Query(None, description="Filtro por nombre (búsqueda parcial)"),
     categoria_id: int | None = Query(None, description="Filtro por ID de categoría"),
     disponible: bool | None = Query(None, description="Filtro por disponibilidad"),
     saltar: int = Query(0, ge=0, description="Número de registros a saltar"),
@@ -50,7 +50,7 @@ def buscar_productos(
     - Retorna: lista paginada de productos
     """
     return servicio.buscar(
-        nombre=nombre,
+        search=search,
         categoria_id=categoria_id,
         disponible=disponible,
         saltar=saltar,

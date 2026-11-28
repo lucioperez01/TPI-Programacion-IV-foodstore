@@ -18,7 +18,7 @@ export function Catalogo() {
   const { data: productosData, isLoading } = useQuery({
     queryKey: ['productos', busqueda, categoriaId, pagina],
     queryFn: () => apiCatalogo.obtenerProductos({
-      nombre: busqueda || undefined,
+      search: busqueda || undefined,
       categoria_id: categoriaId,
       skip: pagina * limite,
       limit: limite,

@@ -97,3 +97,18 @@ class RepositorioPedido(RepositorioBase[Pedido]):
         sentencia = select(func.sum(Pedido.total)).where(Pedido.estado == estado)
         resultado = self.sesion.exec(sentencia).one()
         return resultado or 0.0
+    
+    def contar_pedidos_hoy(self) -> int:
+        """
+        Contar pedidos creados hoy.
+        
+        Returns:
+            Número de pedidos creados hoy
+        """
+        from datetime import date
+        hoy = date.today()
+        sentencia = select(func.count()).where(
+            func.date(Pedido.created_at) == hoy
+        )
+        resultado = self.sesion.exec(sentencia).one()
+        return resultado or 0

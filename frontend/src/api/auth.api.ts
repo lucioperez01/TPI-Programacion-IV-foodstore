@@ -16,7 +16,7 @@ function mapearUsuario(backend: UsuarioBackend): Usuario {
 export const apiAuth = {
   registrar: async (datos: DatosRegistro): Promise<Usuario> => {
     // Mapear campos de español a inglés para el backend
-    const respuesta = await clienteApi.post<UsuarioBackend>('/auth/registro', {
+    const respuesta = await clienteApi.post<UsuarioBackend>('/auth/register', {
       username: datos.usuario,
       email: datos.email,
       password: datos.contrasena,
@@ -31,14 +31,14 @@ export const apiAuth = {
     formData.append('username', datos.usuario)
     formData.append('password', datos.contrasena)
     
-    const respuesta = await clienteApi.post<{ mensaje: string; usuario: UsuarioBackend }>('/auth/token', formData, {
+    await clienteApi.post<{ mensaje: string }>('/auth/token', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
     })
     
-    // Devolver el usuario que viene en la respuesta
-    return mapearUsuario(respuesta.data.usuario)
+    // El login solo autentica; obtener el usuario desde /auth/me
+    return apiAuth.obtenerPerfil()
   },
 
   cerrarSesion: async (): Promise<void> => {

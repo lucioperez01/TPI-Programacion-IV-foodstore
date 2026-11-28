@@ -1,18 +1,27 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiUsuarios } from '@/api/usuarios.api'
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
+import type { Usuario } from '@/types/usuarios'
+import {
+  useReactTable,
+  createColumnHelper,
+  flexRender,
+  getCoreRowModel,
+  getSortedRowModel,
+  getFilteredRowModel,
+  type SortingState,
+} from '@tanstack/react-table'
 
 export function AdminUsuarios() {
   const queryClient = useQueryClient()
   const [busqueda, setBusqueda] = useState('')
+  const [sorting, setSorting] = useState<SortingState>([])
 
-  // Obtener todos los usuarios
   const { data: usuariosData, isLoading } = useQuery({
     queryKey: ['admin-usuarios'],
     queryFn: () => apiUsuarios.obtenerTodosLosUsuarios({ limit: 100 }),
   })
 
-  // Mutación para activar usuario
   const activarMutation = useMutation({
     mutationFn: (usuarioId: number) => apiUsuarios.activarUsuario(usuarioId),
     onSuccess: () => {
@@ -20,7 +29,6 @@ export function AdminUsuarios() {
     },
   })
 
-  // Mutación para desactivar usuario
   const desactivarMutation = useMutation({
     mutationFn: (usuarioId: number) => apiUsuarios.desactivarUsuario(usuarioId),
     onSuccess: () => {
@@ -30,11 +38,115 @@ export function AdminUsuarios() {
 
   const usuarios = usuariosData?.items || []
 
-  // Filtrar usuarios por búsqueda
-  const usuariosFiltrados = usuarios.filter((usuario) =>
-    usuario.username.toLowerCase().includes(busqueda.toLowerCase()) ||
-    usuario.email.toLowerCase().includes(busqueda.toLowerCase())
+  const columnHelper = createColumnHelper<Usuario>()
+
+  const columns = useMemo(
+    () => [
+      columnHelper.accessor('username', {
+        header: 'Usuario',
+        cell: (info) => (
+          <span className="font-medium text-gray-900">{info.getValue()}</span>
+        ),
+      }),
+      columnHelper.accessor('email', {
+        header: 'Email',
+        cell: (info) => (
+          <span className="text-gray-600">{info.getValue()}</span>
+        ),
+      }),
+      columnHelper.accessor('role', {
+        header: 'Rol',
+        cell: (info) => {
+          const role = info.getValue()
+          return (
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-medium ${
+                role === 'admin'
+                  ? 'bg-purple-100 text-purple-800'
+                  : 'bg-gray-100 text-gray-800'
+              }`}
+            >
+              {role === 'admin' ? 'Administrador' : 'Cliente'}
+            </span>
+          )
+        },
+      }),
+      columnHelper.accessor('disabled', {
+        header: 'Estado',
+        cell: (info) => {
+          const disabled = info.getValue()
+          return (
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-medium ${
+                !disabled ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+              }`}
+            >
+              {!disabled ? 'Activo' : 'Inactivo'}
+            </span>
+          )
+        },
+      }),
+      columnHelper.accessor('created_at', {
+        header: 'Registrado',
+        cell: (info) => (
+          <span className="text-gray-600">
+            {new Date(info.getValue()).toLocaleDateString('es-AR')}
+          </span>
+        ),
+      }),
+      columnHelper.display({
+        id: 'acciones',
+        header: 'Acciones',
+        cell: (info) => {
+          const usuario = info.row.original
+          const isPending = activarMutation.isPending || desactivarMutation.isPending
+          return (
+            <div className="flex justify-end">
+              {!usuario.disabled ? (
+                <button
+                  onClick={() => desactivarMutation.mutate(usuario.id)}
+                  disabled={isPending}
+                  className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 text-sm"
+                >
+                  {isPending ? 'Procesando...' : 'Desactivar'}
+                </button>
+              ) : (
+                <button
+                  onClick={() => activarMutation.mutate(usuario.id)}
+                  disabled={isPending}
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 text-sm"
+                >
+                  {isPending ? 'Procesando...' : 'Activar'}
+                </button>
+              )}
+            </div>
+          )
+        },
+      }),
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activarMutation.isPending, desactivarMutation.isPending]
   )
+
+  const table = useReactTable({
+    data: usuarios,
+    columns,
+    state: {
+      sorting,
+      globalFilter: busqueda,
+    },
+    onSortingChange: setSorting,
+    onGlobalFilterChange: setBusqueda,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    globalFilterFn: (row, _columnId, filterValue: string) => {
+      const search = String(filterValue).toLowerCase()
+      const username = String(row.getValue('username') ?? '').toLowerCase()
+      const email = String(row.getValue('email') ?? '').toLowerCase()
+      return username.includes(search) || email.includes(search)
+    },
+  })
 
   if (isLoading) {
     return (
@@ -57,15 +169,11 @@ export function AdminUsuarios() {
     <div className="container mx-auto px-4 py-8">
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold">Gestión de Usuarios</h1>
-        <a
-          href="/admin"
-          className="text-blue-600 hover:underline"
-        >
+        <a href="/admin" className="text-blue-600 hover:underline">
           ← Volver al panel
         </a>
       </div>
 
-      {/* Búsqueda */}
       <div className="mb-6">
         <input
           type="text"
@@ -76,68 +184,44 @@ export function AdminUsuarios() {
         />
       </div>
 
-      {/* Lista de usuarios */}
-      {usuariosFiltrados.length === 0 ? (
-        <div className="text-center py-12 text-gray-500">
-          No hay usuarios
-        </div>
+      {usuarios.length === 0 ? (
+        <div className="text-center py-12 text-gray-500">No hay usuarios</div>
       ) : (
-        <div className="space-y-4">
-          {usuariosFiltrados.map((usuario) => (
-            <div key={usuario.id} className="border rounded-lg p-4">
-              <div className="flex justify-between items-start">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className="font-bold text-lg">{usuario.username}</h3>
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-medium ${
-                        usuario.role === 'admin'
-                          ? 'bg-purple-100 text-purple-800'
-                          : 'bg-gray-100 text-gray-800'
-                      }`}
+        <div className="overflow-x-auto rounded-lg border">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              {table.getHeaderGroups().map((headerGroup) => (
+                <tr key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => (
+                    <th
+                      key={header.id}
+                      className="px-4 py-3 text-left text-sm font-medium text-gray-500 cursor-pointer select-none hover:bg-gray-100 transition-colors"
+                      onClick={header.column.getToggleSortingHandler()}
                     >
-                      {usuario.role === 'admin' ? 'Administrador' : 'Cliente'}
-                    </span>
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-medium ${
-                        !usuario.disabled
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
-                      }`}
-                    >
-                      {!usuario.disabled ? 'Activo' : 'Inactivo'}
-                    </span>
-                  </div>
-                  <p className="text-sm text-gray-600 mb-1">
-                    Email: {usuario.email}
-                  </p>
-                  <p className="text-sm text-gray-600">
-                    Registrado: {new Date(usuario.created_at).toLocaleDateString('es-AR')}
-                  </p>
-                </div>
-
-                <div>
-                  {!usuario.disabled ? (
-                    <button
-                      onClick={() => desactivarMutation.mutate(usuario.id)}
-                      disabled={desactivarMutation.isPending}
-                      className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
-                    >
-                      {desactivarMutation.isPending ? 'Procesando...' : 'Desactivar'}
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => activarMutation.mutate(usuario.id)}
-                      disabled={activarMutation.isPending}
-                      className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
-                    >
-                      {activarMutation.isPending ? 'Procesando...' : 'Activar'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
+                      <div className="flex items-center gap-1">
+                        {flexRender(header.column.columnDef.header, header.getContext())}
+                        {{
+                          asc: ' ↑',
+                          desc: ' ↓',
+                        }[header.column.getIsSorted() as string] ?? null}
+                      </div>
+                    </th>
+                  ))}
+                </tr>
+              ))}
+            </thead>
+            <tbody className="divide-y divide-gray-200 bg-white">
+              {table.getRowModel().rows.map((row) => (
+                <tr key={row.id} className="hover:bg-gray-50 transition-colors">
+                  {row.getVisibleCells().map((cell) => (
+                    <td key={cell.id} className="px-4 py-3 text-sm">
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

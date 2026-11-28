@@ -1,23 +1,16 @@
 import logging
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+
 from .core.config import configuracion
 from .core.database import crear_tablas
-
-# IMPORTANTE: Importar todos los modelos antes de crear las tablas
-# para que SQLModel pueda resolver las relaciones
-from .modules.usuarios.models import Usuario
-from .modules.categorias.models import Categoria
-from .modules.productos.models import Producto
-from .modules.pedidos.models import Pedido, DetallePedido
-
-# Importar routers
 from .modules.auth.router import router as auth_router
-from .modules.usuarios.router import router as usuarios_router
 from .modules.categorias.router import router as categorias_router
-from .modules.productos.router import router as productos_router
 from .modules.pedidos.router import router as pedidos_router
+from .modules.productos.router import router as productos_router
+from .modules.usuarios.router import router as usuarios_router
 
 # Configurar logging
 logging.basicConfig(
@@ -55,7 +48,7 @@ async def log_peticiones(request: Request, call_next):
         logger.info(f"✅ RESPUESTA ENVIADA: {response.status_code}")
         return response
     except Exception as e:
-        logger.error(f"❌ ERROR EN PETICIÓN: {type(e).__name__}: {str(e)}", exc_info=True)
+        logger.error(f"❌ ERROR EN PETICIÓN: {type(e).__name__}: {e!s}", exc_info=True)  # noqa: G201
         raise
 
 # Middleware CORS con credenciales
@@ -70,7 +63,7 @@ app.add_middleware(
 
 # Incluir routers de módulos
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["Autenticación"])
-app.include_router(usuarios_router, prefix="/api/v1/usuarios", tags=["Usuarios"])
+app.include_router(usuarios_router, prefix="/api/v1/admin/usuarios", tags=["Usuarios"])
 app.include_router(categorias_router, prefix="/api/v1/categorias", tags=["Categorías"])
 app.include_router(productos_router, prefix="/api/v1/productos", tags=["Productos"])
 app.include_router(pedidos_router, prefix="/api/v1/pedidos", tags=["Pedidos"])

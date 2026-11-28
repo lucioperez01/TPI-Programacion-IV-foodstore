@@ -1,13 +1,23 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiCatalogo } from '@/api/catalogo.api'
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import type { Categoria, DatosCrearCategoria, DatosActualizarCategoria } from '@/types/catalogo'
+import {
+  useReactTable,
+  createColumnHelper,
+  flexRender,
+  getCoreRowModel,
+  getSortedRowModel,
+  getFilteredRowModel,
+  type SortingState,
+} from '@tanstack/react-table'
 
 export function AdminCategorias() {
   const queryClient = useQueryClient()
   const [busqueda, setBusqueda] = useState('')
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
   const [categoriaEditando, setCategoriaEditando] = useState<Categoria | null>(null)
+  const [sorting, setSorting] = useState<SortingState>([])
 
   const { data: categoriasData, isLoading } = useQuery({
     queryKey: ['admin-categorias', busqueda],
@@ -62,6 +72,86 @@ export function AdminCategorias() {
       crearMutation.mutate(datos)
     }
   }
+
+  const columnHelper = createColumnHelper<Categoria>()
+
+  const columns = useMemo(
+    () => [
+      columnHelper.accessor('nombre', {
+        header: 'Nombre',
+        cell: (info) => (
+          <span className="font-medium text-gray-900">{info.getValue()}</span>
+        ),
+      }),
+      columnHelper.accessor('descripcion', {
+        header: 'Descripción',
+        cell: (info) => (
+          <span className="text-gray-600">{info.getValue() || '—'}</span>
+        ),
+      }),
+      columnHelper.accessor('activa', {
+        header: 'Estado',
+        cell: (info) => {
+          const activa = info.getValue()
+          return (
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-medium ${
+                activa ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+              }`}
+            >
+              {activa ? 'Activa' : 'Inactiva'}
+            </span>
+          )
+        },
+      }),
+      columnHelper.display({
+        id: 'acciones',
+        header: 'Acciones',
+        cell: (info) => {
+          const categoria = info.row.original
+          return (
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={() => handleEditar(categoria)}
+                className="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 text-sm"
+              >
+                Editar
+              </button>
+              <button
+                onClick={() => handleEliminar(categoria.id)}
+                disabled={eliminarMutation.isPending}
+                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 text-sm"
+              >
+                Eliminar
+              </button>
+            </div>
+          )
+        },
+      }),
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [eliminarMutation.isPending]
+  )
+
+  const table = useReactTable({
+    data: categorias,
+    columns,
+    state: {
+      sorting,
+      globalFilter: busqueda,
+    },
+    onSortingChange: setSorting,
+    onGlobalFilterChange: setBusqueda,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    globalFilterFn: (row, _columnId, filterValue: string) => {
+      const search = String(filterValue).toLowerCase()
+      const nombre = String(row.getValue('nombre') ?? '').toLowerCase()
+      const descripcion = String(row.getValue('descripcion') ?? '').toLowerCase()
+      return nombre.includes(search) || descripcion.includes(search)
+    },
+  })
 
   if (isLoading) {
     return (
@@ -119,44 +209,41 @@ export function AdminCategorias() {
       {categorias.length === 0 ? (
         <div className="text-center py-12 text-gray-500">No hay categorías</div>
       ) : (
-        <div className="space-y-4">
-          {categorias.map((categoria) => (
-            <div key={categoria.id} className="border rounded-lg p-4">
-              <div className="flex justify-between items-start">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className="font-bold text-lg">{categoria.nombre}</h3>
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-medium ${
-                        categoria.activo
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
-                      }`}
+        <div className="overflow-x-auto rounded-lg border">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              {table.getHeaderGroups().map((headerGroup) => (
+                <tr key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => (
+                    <th
+                      key={header.id}
+                      className="px-4 py-3 text-left text-sm font-medium text-gray-500 cursor-pointer select-none hover:bg-gray-100 transition-colors"
+                      onClick={header.column.getToggleSortingHandler()}
                     >
-                      {categoria.activo ? 'Activa' : 'Inactiva'}
-                    </span>
-                  </div>
-                  <p className="text-sm text-gray-600">{categoria.descripcion}</p>
-                </div>
-
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handleEditar(categoria)}
-                    className="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700"
-                  >
-                    Editar
-                  </button>
-                  <button
-                    onClick={() => handleEliminar(categoria.id)}
-                    disabled={eliminarMutation.isPending}
-                    className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
-                  >
-                    Eliminar
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+                      <div className="flex items-center gap-1">
+                        {flexRender(header.column.columnDef.header, header.getContext())}
+                        {{
+                          asc: ' ↑',
+                          desc: ' ↓',
+                        }[header.column.getIsSorted() as string] ?? null}
+                      </div>
+                    </th>
+                  ))}
+                </tr>
+              ))}
+            </thead>
+            <tbody className="divide-y divide-gray-200 bg-white">
+              {table.getRowModel().rows.map((row) => (
+                <tr key={row.id} className="hover:bg-gray-50 transition-colors">
+                  {row.getVisibleCells().map((cell) => (
+                    <td key={cell.id} className="px-4 py-3 text-sm">
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

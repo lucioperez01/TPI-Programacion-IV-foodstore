@@ -1,6 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import { useLogin } from '../hooks/useLogin'
 import { useState } from 'react'
+import type { AxiosError } from 'axios'
 
 export function FormularioLogin() {
   const loginMutation = useLogin()
@@ -15,8 +16,9 @@ export function FormularioLogin() {
       try {
         setError(null)
         await loginMutation.mutateAsync(value)
-      } catch (err: any) {
-        const mensaje = err.response?.data?.detail || 'Error al iniciar sesión'
+      } catch (err: unknown) {
+        const error = err as AxiosError<{ detail: string }>
+        const mensaje = error.response?.data?.detail || 'Error al iniciar sesión'
         setError(mensaje)
       }
     },
@@ -79,7 +81,7 @@ export function FormularioLogin() {
         validators={{
           onChange: ({ value }) => {
             if (!value) return 'La contraseña es requerida'
-            if (value.length < 6) return 'Mínimo 6 caracteres'
+            if (value.length < 8) return 'Mínimo 8 caracteres'
             return undefined
           },
         }}

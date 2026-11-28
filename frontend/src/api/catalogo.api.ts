@@ -39,7 +39,7 @@ export const apiCatalogo = {
   // === PRODUCTOS ===
   
   obtenerProductos: async (filtros?: {
-    nombre?: string
+    search?: string
     categoria_id?: number
     disponible?: boolean
     skip?: number

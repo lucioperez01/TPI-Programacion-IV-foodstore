@@ -8,6 +8,12 @@ export interface Categoria {
 export interface Producto {
   id: number
   categoria_id: number
+  categoria?: {
+    id: number
+    nombre: string
+    descripcion: string
+    activo: boolean
+  }
   nombre: string
   descripcion: string
   precio_base: number

@@ -1,6 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import { useRegister } from '../hooks/useRegister'
 import { useState } from 'react'
+import type { AxiosError } from 'axios'
 
 export function FormularioRegistro() {
   const registerMutation = useRegister()
@@ -37,8 +38,9 @@ export function FormularioRegistro() {
         
         // Resetear formulario
         form.reset()
-      } catch (err: any) {
-        const mensaje = err.response?.data?.detail || 'Error al registrar usuario'
+      } catch (err: unknown) {
+        const error = err as AxiosError<{ detail: string }>
+        const mensaje = error.response?.data?.detail || 'Error al registrar usuario'
         setError(mensaje)
       }
     },
@@ -193,7 +195,7 @@ export function FormularioRegistro() {
         validators={{
           onChange: ({ value }) => {
             if (!value) return 'La contraseña es requerida'
-            if (value.length < 6) return 'Mínimo 6 caracteres'
+            if (value.length < 8) return 'Mínimo 8 caracteres'
             return undefined
           },
         }}

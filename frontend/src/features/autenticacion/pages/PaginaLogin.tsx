@@ -48,6 +48,9 @@ export function PaginaLogin() {
             <p>
               <strong>Cliente:</strong> cliente / cliente123
             </p>
+            <p className="text-xs pt-3 text-blue-900/30">
+              Importante correr: <strong>python -m app.db.seed</strong> para crear los usuarios de prueba.
+            </p>
           </div>
         </div>
       </div>

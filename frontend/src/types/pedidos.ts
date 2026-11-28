@@ -41,10 +41,10 @@ export interface RespuestaPaginada<T> {
 }
 
 export interface ResumenPedidos {
-  total_pedidos: number
+  pedidos_hoy: number
   pendientes: number
   en_preparacion: number
   entregados: number
   cancelados: number
-  total_ventas: number
+  ingresos_entregados: number
 }

@@ -121,3 +121,23 @@ def cambiar_estado_pedido(
     """
     es_admin = usuario_actual.role == "admin"
     return servicio.cambiar_estado(id, datos, usuario_actual, es_admin)
+
+
+@router.patch(
+    "/{id}/cancelar",
+    response_model=PedidoLeer
+)
+def cancelar_pedido_cliente(
+    id: int,
+    servicio: ServicioPedido = Depends(obtener_servicio_pedido),
+    usuario_actual: Usuario = Depends(obtener_usuario_activo)
+):
+    """
+    Cancelar un pedido (solo el dueño, solo desde PENDIENTE).
+    
+    - Requiere: autenticación
+    - Cliente: solo puede cancelar sus propios pedidos desde PENDIENTE
+    - Errores: 400 si transición inválida, 403 si no tiene permiso, 404 si no existe
+    """
+    datos = CambioEstadoPedido(estado="CANCELADO")
+    return servicio.cambiar_estado(id, datos, usuario_actual, es_admin=False)

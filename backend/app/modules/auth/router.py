@@ -23,7 +23,7 @@ def obtener_servicio_auth(
     return ServicioAuth(sesion)
 
 
-@router.post("/registro", response_model=UsuarioPublico, status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=UsuarioPublico, status_code=status.HTTP_201_CREATED)
 def registrar_usuario(
     datos: UsuarioRegistro,
     servicio: Annotated[ServicioAuth, Depends(obtener_servicio_auth)]
@@ -74,12 +74,10 @@ def login(
     logger.info("Cookie establecida en la respuesta")
     
     # Obtener datos del usuario para devolver en la respuesta
-    usuario_publico = servicio.obtener_usuario_por_username(form_data.username)
-    logger.info(f"Respuesta de login exitosa para usuario: {usuario_publico.username}")
+    logger.info(f"Respuesta de login exitosa para usuario: {form_data.username}")
     
     return LoginRespuesta(
-        mensaje="Login exitoso",
-        usuario=usuario_publico
+        mensaje="Login exitoso"
     )
 
 

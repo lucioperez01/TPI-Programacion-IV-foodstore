@@ -54,7 +54,7 @@ def obtener_usuario(
     return servicio.obtener(id)
 
 
-@router.patch("/{id}/activar", response_model=UsuarioLeer)
+@router.post("/{id}/activar", response_model=UsuarioLeer)
 def activar_usuario(
     id: int,
     servicio: ServicioUsuario = Depends(obtener_servicio_usuario),
@@ -70,7 +70,7 @@ def activar_usuario(
     return servicio.activar(id)
 
 
-@router.patch("/{id}/desactivar", response_model=UsuarioLeer)
+@router.post("/{id}/desactivar", response_model=UsuarioLeer)
 def desactivar_usuario(
     id: int,
     servicio: ServicioUsuario = Depends(obtener_servicio_usuario),

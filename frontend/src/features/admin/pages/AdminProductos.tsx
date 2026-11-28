@@ -1,21 +1,32 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiProductos } from '@/api/productos.api'
 import { apiCatalogo } from '@/api/catalogo.api'
-import { useState } from 'react'
-import type { Producto, DatosCrearProducto } from '@/types/catalogo'
+import { useState, useMemo } from 'react'
+import type { Producto, Categoria, DatosCrearProducto, DatosActualizarProducto } from '@/types/catalogo'
+import {
+  useReactTable,
+  createColumnHelper,
+  flexRender,
+  getCoreRowModel,
+  getSortedRowModel,
+  getFilteredRowModel,
+  type SortingState,
+} from '@tanstack/react-table'
 
 export function AdminProductos() {
   const queryClient = useQueryClient()
   const [busqueda, setBusqueda] = useState('')
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
   const [productoEditando, setProductoEditando] = useState<Producto | null>(null)
+  const [sorting, setSorting] = useState<SortingState>([])
 
   const { data: productosData, isLoading } = useQuery({
     queryKey: ['admin-productos', busqueda],
-    queryFn: () => apiProductos.obtenerProductos({
-      nombre: busqueda || undefined,
-      limit: 100,
-    }),
+    queryFn: () =>
+      apiProductos.obtenerProductos({
+        search: busqueda || undefined,
+        limit: 100,
+      }),
   })
 
   const { data: categorias } = useQuery({
@@ -32,7 +43,7 @@ export function AdminProductos() {
   })
 
   const actualizarMutation = useMutation({
-    mutationFn: ({ id, datos }: { id: number; datos: any }) =>
+    mutationFn: ({ id, datos }: { id: number; datos: DatosActualizarProducto }) =>
       apiProductos.actualizarProducto(id, datos),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-productos'] })
@@ -49,6 +60,12 @@ export function AdminProductos() {
   })
 
   const productos = productosData?.items || []
+  const categoriasLista = categorias || []
+
+  const getCategoriaNombre = (categoriaId: number): string => {
+    const cat = categoriasLista.find((c: Categoria) => c.id === categoriaId)
+    return cat?.nombre ?? `ID ${categoriaId}`
+  }
 
   const handleEditar = (producto: Producto) => {
     setProductoEditando(producto)
@@ -68,6 +85,121 @@ export function AdminProductos() {
       crearMutation.mutate(datos)
     }
   }
+
+  const columnHelper = createColumnHelper<Producto>()
+
+  const columns = useMemo(
+    () => [
+      columnHelper.accessor('nombre', {
+        header: 'Nombre',
+        cell: (info) => (
+          <span className="font-medium text-gray-900">{info.getValue()}</span>
+        ),
+      }),
+      columnHelper.accessor('categoria_id', {
+        header: 'Categoría',
+        cell: (info) => (
+          <span className="text-gray-600">{getCategoriaNombre(info.getValue())}</span>
+        ),
+      }),
+      columnHelper.accessor('precio_base', {
+        header: 'Precio',
+        cell: (info) => (
+          <span className="font-medium text-gray-900">${info.getValue().toFixed(2)}</span>
+        ),
+      }),
+      columnHelper.accessor('stock', {
+        header: 'Stock',
+        cell: (info) => {
+          const stock = info.getValue()
+          return (
+            <span
+              className={`font-medium ${
+                stock <= 0 ? 'text-red-600' : stock <= 5 ? 'text-yellow-600' : 'text-green-600'
+              }`}
+            >
+              {stock}
+            </span>
+          )
+        },
+      }),
+      columnHelper.accessor('disponible', {
+        header: 'Disponibilidad',
+        cell: (info) => {
+          const disponible = info.getValue()
+          return (
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-medium ${
+                disponible ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800'
+              }`}
+            >
+              {disponible ? 'Disponible' : 'No disponible'}
+            </span>
+          )
+        },
+      }),
+      columnHelper.accessor('activo', {
+        header: 'Estado',
+        cell: (info) => {
+          const activo = info.getValue()
+          return (
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-medium ${
+                activo ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+              }`}
+            >
+              {activo ? 'Activo' : 'Inactivo'}
+            </span>
+          )
+        },
+      }),
+      columnHelper.display({
+        id: 'acciones',
+        header: 'Acciones',
+        cell: (info) => {
+          const producto = info.row.original
+          return (
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={() => handleEditar(producto)}
+                className="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 text-sm"
+              >
+                Editar
+              </button>
+              <button
+                onClick={() => handleEliminar(producto.id)}
+                disabled={eliminarMutation.isPending}
+                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 text-sm"
+              >
+                Eliminar
+              </button>
+            </div>
+          )
+        },
+      }),
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [eliminarMutation.isPending, categoriasLista]
+  )
+
+  const table = useReactTable({
+    data: productos,
+    columns,
+    state: {
+      sorting,
+      globalFilter: busqueda,
+    },
+    onSortingChange: setSorting,
+    onGlobalFilterChange: setBusqueda,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    globalFilterFn: (row, _columnId, filterValue: string) => {
+      const search = String(filterValue).toLowerCase()
+      const nombre = String(row.getValue('nombre') ?? '').toLowerCase()
+      return nombre.includes(search)
+    },
+  })
 
   if (isLoading) {
     return (
@@ -104,7 +236,7 @@ export function AdminProductos() {
       {mostrarFormulario && (
         <FormularioProducto
           producto={productoEditando}
-          categorias={categorias || []}
+          categorias={categoriasLista}
           onGuardar={handleGuardar}
           onCancelar={() => {
             setMostrarFormulario(false)
@@ -127,61 +259,41 @@ export function AdminProductos() {
       {productos.length === 0 ? (
         <div className="text-center py-12 text-gray-500">No hay productos</div>
       ) : (
-        <div className="space-y-4">
-          {productos.map((producto) => (
-            <div key={producto.id} className="border rounded-lg p-4">
-              <div className="flex justify-between items-start">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className="font-bold text-lg">{producto.nombre}</h3>
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-medium ${
-                        producto.activo
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
-                      }`}
+        <div className="overflow-x-auto rounded-lg border">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              {table.getHeaderGroups().map((headerGroup) => (
+                <tr key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => (
+                    <th
+                      key={header.id}
+                      className="px-4 py-3 text-left text-sm font-medium text-gray-500 cursor-pointer select-none hover:bg-gray-100 transition-colors"
+                      onClick={header.column.getToggleSortingHandler()}
                     >
-                      {producto.activo ? 'Activo' : 'Inactivo'}
-                    </span>
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-medium ${
-                        producto.disponible
-                          ? 'bg-blue-100 text-blue-800'
-                          : 'bg-gray-100 text-gray-800'
-                      }`}
-                    >
-                      {producto.disponible ? 'Disponible' : 'No disponible'}
-                    </span>
-                  </div>
-                  <p className="text-sm text-gray-600 mb-1">
-                    Precio: ${producto.precio_base.toFixed(2)}
-                  </p>
-                  <p className="text-sm text-gray-600 mb-1">
-                    Stock: {producto.stock}
-                  </p>
-                  <p className="text-sm text-gray-600">
-                    Categoría ID: {producto.categoria_id}
-                  </p>
-                </div>
-
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handleEditar(producto)}
-                    className="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700"
-                  >
-                    Editar
-                  </button>
-                  <button
-                    onClick={() => handleEliminar(producto.id)}
-                    disabled={eliminarMutation.isPending}
-                    className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
-                  >
-                    Eliminar
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+                      <div className="flex items-center gap-1">
+                        {flexRender(header.column.columnDef.header, header.getContext())}
+                        {{
+                          asc: ' ↑',
+                          desc: ' ↓',
+                        }[header.column.getIsSorted() as string] ?? null}
+                      </div>
+                    </th>
+                  ))}
+                </tr>
+              ))}
+            </thead>
+            <tbody className="divide-y divide-gray-200 bg-white">
+              {table.getRowModel().rows.map((row) => (
+                <tr key={row.id} className="hover:bg-gray-50 transition-colors">
+                  {row.getVisibleCells().map((cell) => (
+                    <td key={cell.id} className="px-4 py-3 text-sm">
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
@@ -190,7 +302,7 @@ export function AdminProductos() {
 
 interface FormularioProductoProps {
   producto: Producto | null
-  categorias: any[]
+  categorias: Categoria[]
   onGuardar: (datos: DatosCrearProducto) => void
   onCancelar: () => void
   isLoading: boolean
@@ -239,7 +351,9 @@ function FormularioProducto({ producto, categorias, onGuardar, onCancelar, isLoa
             className="w-full px-4 py-2 border rounded-lg"
           >
             {categorias.map((cat) => (
-              <option key={cat.id} value={cat.id}>{cat.nombre}</option>
+              <option key={cat.id} value={cat.id}>
+                {cat.nombre}
+              </option>
             ))}
           </select>
         </div>

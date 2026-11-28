@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiAuth } from '@/api/auth.api'
 import { useAuthStore } from '@/stores/autenticacion.store'
 import { useNavigate } from 'react-router-dom'
+import type { AxiosError } from 'axios'
 
 export function useLogin() {
   const clienteQuery = useQueryClient()
@@ -34,8 +35,8 @@ export function useLogin() {
         navegar('/')
       }
     },
-    onError: (error: any) => {
-      console.error('❌ Error en login:', error)
+    onError: (error: AxiosError<{ detail: string }>) => {
+      console.error('❌ Error en login:', error.response?.data?.detail || error.message)
     },
   })
 }

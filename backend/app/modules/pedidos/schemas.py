@@ -67,12 +67,12 @@ class CambioEstadoPedido(SQLModel):
 
 class ResumenPedidos(SQLModel):
     """Schema para resumen de pedidos."""
-    total_pedidos: int
-    pedidos_pendientes: int
-    pedidos_en_preparacion: int
-    pedidos_entregados: int
-    pedidos_cancelados: int
-    total_ventas: float
+    pedidos_hoy: int
+    pendientes: int
+    en_preparacion: int
+    entregados: int
+    cancelados: int
+    ingresos_entregados: float
 
 
 class RespuestaPaginadaPedidos(SQLModel):

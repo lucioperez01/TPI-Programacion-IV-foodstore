@@ -28,14 +28,14 @@ def seed():
                 username="admin",
                 email="admin@foodstore.com",
                 full_name="Administrador",
-                hashed_password=hash_contrasena("admin123"),
+                hashed_password=hash_contrasena("Admin1234!"),
                 role="admin",
                 disabled=False
             )
             session.add(admin)
             session.commit()
             session.refresh(admin)
-            print("✓ Usuario admin creado (admin / admin123)")
+            print("✓ Usuario admin creado (admin / Admin1234!)")
         else:
             print("✓ Usuario admin ya existe")
         
@@ -144,7 +144,7 @@ def seed():
         
         print("\n=== Seed completado exitosamente ===")
         print("\nCredenciales de prueba:")
-        print("  - Admin: admin / admin123")
+        print("  - Admin: admin / Admin1234!")
         print("  - Cliente: cliente / cliente123")
 
 

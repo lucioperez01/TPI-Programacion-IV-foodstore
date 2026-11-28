@@ -8,7 +8,7 @@ class RepositorioProducto(RepositorioBase[Producto]):
     
     def buscar(
         self,
-        nombre: str | None = None,
+        search: str | None = None,
         categoria_id: int | None = None,
         disponible: bool | None = None,
         saltar: int = 0,
@@ -18,7 +18,7 @@ class RepositorioProducto(RepositorioBase[Producto]):
         Buscar productos con filtros y paginación.
         
         Args:
-            nombre: Filtro por nombre (búsqueda parcial)
+            search: Filtro por nombre (búsqueda parcial)
             categoria_id: Filtro por ID de categoría
             disponible: Filtro por disponibilidad
             saltar: Número de registros a saltar (paginación)
@@ -31,8 +31,8 @@ class RepositorioProducto(RepositorioBase[Producto]):
         sentencia = select(Producto).where(Producto.activo == True)
         
         # Aplicar filtros opcionales
-        if nombre:
-            sentencia = sentencia.where(col(Producto.nombre).contains(nombre))
+        if search:
+            sentencia = sentencia.where(col(Producto.nombre).contains(search))
         
         if categoria_id is not None:
             sentencia = sentencia.where(Producto.categoria_id == categoria_id)
@@ -42,8 +42,8 @@ class RepositorioProducto(RepositorioBase[Producto]):
         
         # Contar total antes de paginar
         sentencia_count = select(func.count()).select_from(Producto).where(Producto.activo == True)
-        if nombre:
-            sentencia_count = sentencia_count.where(col(Producto.nombre).contains(nombre))
+        if search:
+            sentencia_count = sentencia_count.where(col(Producto.nombre).contains(search))
         if categoria_id is not None:
             sentencia_count = sentencia_count.where(Producto.categoria_id == categoria_id)
         if disponible is not None:

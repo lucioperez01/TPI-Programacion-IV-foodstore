@@ -1,6 +1,7 @@
 from sqlmodel import SQLModel
 from pydantic import Field
 from typing import Optional
+from app.modules.categorias.schemas import CategoriaLeer
 
 
 class ProductoCrear(SQLModel):
@@ -35,6 +36,7 @@ class ProductoLeer(SQLModel):
     """Schema para leer datos de producto."""
     id: int
     categoria_id: int
+    categoria: Optional[CategoriaLeer] = None
     nombre: str
     descripcion: str
     precio_base: float

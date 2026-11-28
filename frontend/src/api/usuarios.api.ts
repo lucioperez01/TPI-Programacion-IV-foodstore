@@ -8,7 +8,7 @@ export const apiUsuarios = {
     skip?: number
     limit?: number
   }): Promise<RespuestaPaginada<Usuario>> => {
-    const respuesta = await clienteApi.get<RespuestaPaginada<Usuario>>('/usuarios/', {
+    const respuesta = await clienteApi.get<RespuestaPaginada<Usuario>>('/admin/usuarios/', {
       params,
     })
     return respuesta.data
@@ -16,19 +16,19 @@ export const apiUsuarios = {
 
   // Obtener usuario específico
   obtenerUsuario: async (id: number): Promise<Usuario> => {
-    const respuesta = await clienteApi.get<Usuario>(`/usuarios/${id}`)
+    const respuesta = await clienteApi.get<Usuario>(`/admin/usuarios/${id}`)
     return respuesta.data
   },
 
   // Activar usuario
   activarUsuario: async (id: number): Promise<Usuario> => {
-    const respuesta = await clienteApi.patch<Usuario>(`/usuarios/${id}/activar`)
+    const respuesta = await clienteApi.post<Usuario>(`/admin/usuarios/${id}/activar`)
     return respuesta.data
   },
 
   // Desactivar usuario
   desactivarUsuario: async (id: number): Promise<Usuario> => {
-    const respuesta = await clienteApi.patch<Usuario>(`/usuarios/${id}/desactivar`)
+    const respuesta = await clienteApi.post<Usuario>(`/admin/usuarios/${id}/desactivar`)
     return respuesta.data
   },
 }
